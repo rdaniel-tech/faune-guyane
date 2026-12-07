@@ -1,7 +1,9 @@
 <?php
-// Inclus en premier dans chaque page admin : refuse l'accès aux non-admins
-session_start();
+// Réservé aux administrateurs : sinon erreur 403
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 if (empty($_SESSION['est_admin'])) {
     http_response_code(403);
-    die("Accès réservé aux administrateurs.");
+    exit('Accès refusé : cette page est réservée aux administrateurs.');
 }

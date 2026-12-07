@@ -1,6 +1,5 @@
-<nav>
-    <a href="index.php">Administration</a>
-    | <a href="animaux.php">Animaux</a>
-    | <a href="milieux.php">Milieux</a>
-    | <a href="../index.php">Retour au site</a>
-</nav>
+<ul class="nav nav-pills mb-4">
+    <li class="nav-item"><a class="nav-link" href="index.php">Tableau de bord</a></li>
+    <li class="nav-item"><a class="nav-link" href="animaux.php">Animaux</a></li>
+    <li class="nav-item"><a class="nav-link" href="milieux.php">Milieux</a></li>
+</ul>
