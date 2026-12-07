@@ -1,36 +1,44 @@
 <?php
+// Installation : crée la base (si possible), les tables, les milieux et le compte admin.
+// Peut être relancé sans danger : rien n'est écrasé.
+header('Content-Type: text/plain; charset=utf-8');
 require_once 'config.php';
-
-// On gère les erreurs nous-mêmes (mysqli en mode procédural)
 mysqli_report(MYSQLI_REPORT_OFF);
 
-$db = mysqli_connect(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+$db = mysqli_connect(DB_HOST, DB_USER, DB_PASS);
 if (!$db) {
-    die("Connexion impossible : " . mysqli_connect_error() . "\n");
+    exit("Connexion impossible : " . mysqli_connect_error() . "\n");
 }
 mysqli_set_charset($db, 'utf8mb4');
+
+// Le nom de la base vient de config.php : on vérifie qu'il est simple avant de l'utiliser
+if (!preg_match('/^[A-Za-z0-9_]+$/', DB_NAME)) {
+    exit("Nom de base invalide dans config.php.\n");
+}
+
+// Création de la base (peut échouer si l'utilisateur n'en a pas le droit : on teste ensuite)
+mysqli_query($db, "CREATE DATABASE IF NOT EXISTS `" . DB_NAME . "` CHARACTER SET utf8mb4");
+if (!mysqli_select_db($db, DB_NAME)) {
+    exit("La base '" . DB_NAME . "' n'existe pas et n'a pas pu être créée. Crée-la avec un compte administrateur (voir README).\n");
+}
 
 $requetes = [
     "CREATE TABLE IF NOT EXISTS utilisateurs (
         id INT AUTO_INCREMENT PRIMARY KEY,
         pseudo VARCHAR(50) NOT NULL UNIQUE,
-        email VARCHAR(100) NOT NULL,
+        email VARCHAR(255) NOT NULL,
         mot_de_passe VARCHAR(255) NOT NULL,
         est_admin TINYINT(1) NOT NULL DEFAULT 0
     ) ENGINE=InnoDB",
-
     "CREATE TABLE IF NOT EXISTS animaux (
         id INT AUTO_INCREMENT PRIMARY KEY,
         nom VARCHAR(100) NOT NULL,
         description TEXT
     ) ENGINE=InnoDB",
-
     "CREATE TABLE IF NOT EXISTS milieux (
         id INT AUTO_INCREMENT PRIMARY KEY,
         nom VARCHAR(100) NOT NULL UNIQUE
     ) ENGINE=InnoDB",
-
-    // Relation many-to-many : un animal a plusieurs milieux, un milieu plusieurs animaux
     "CREATE TABLE IF NOT EXISTS animal_milieu (
         animal_id INT NOT NULL,
         milieu_id INT NOT NULL,
@@ -38,26 +46,21 @@ $requetes = [
         FOREIGN KEY (animal_id) REFERENCES animaux(id) ON DELETE CASCADE,
         FOREIGN KEY (milieu_id) REFERENCES milieux(id) ON DELETE CASCADE
     ) ENGINE=InnoDB",
-
     "INSERT IGNORE INTO milieux (nom) VALUES ('Forêt'), ('Mangrove'), ('Rivière'), ('Savane')",
 ];
 
 foreach ($requetes as $sql) {
     if (!mysqli_query($db, $sql)) {
-        die("Erreur SQL : " . mysqli_error($db) . "\n");
+        exit("Erreur SQL : " . mysqli_error($db) . "\n");
     }
 }
 
-// Compte administrateur : créé une seule fois, avec un mot de passe aléatoire
-$pseudo = 'admin';
-$email = 'admin@example.com';
+// Compte administrateur : créé une seule fois, avec un mot de passe aléatoire affiché une fois
 $mdp_admin = bin2hex(random_bytes(6));
 $hash = password_hash($mdp_admin, PASSWORD_DEFAULT);
-
-$stmt = mysqli_prepare($db, "INSERT IGNORE INTO utilisateurs (pseudo, email, mot_de_passe, est_admin) VALUES (?, ?, ?, 1)");
-mysqli_stmt_bind_param($stmt, "sss", $pseudo, $email, $hash);
+$stmt = mysqli_prepare($db, "INSERT IGNORE INTO utilisateurs (pseudo, email, mot_de_passe, est_admin) VALUES ('admin', 'admin@example.com', ?, 1)");
+mysqli_stmt_bind_param($stmt, "s", $hash);
 mysqli_stmt_execute($stmt);
-
 if (mysqli_stmt_affected_rows($stmt) > 0) {
     echo "Compte admin créé. Identifiant : admin / mot de passe : $mdp_admin\n";
     echo "Note-le maintenant : il ne sera plus affiché.\n";
@@ -67,4 +70,3 @@ if (mysqli_stmt_affected_rows($stmt) > 0) {
 mysqli_stmt_close($stmt);
 
 echo "Installation terminée.\n";
-mysqli_close($db);
