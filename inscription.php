@@ -38,6 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         mysqli_stmt_bind_param($stmt, "sss", $pseudo, $email, $hash);
         mysqli_stmt_execute($stmt);
         mysqli_stmt_close($stmt);
+        require_once 'envoyer_mail.php';
+        mail_bienvenue($email, $pseudo);
         header('Location: connexion.php');
         exit;
     }
