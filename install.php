@@ -48,14 +48,22 @@ foreach ($requetes as $sql) {
     }
 }
 
-// Compte administrateur par défaut (requête préparée : pas d'injection SQL)
+// Compte administrateur : créé une seule fois, avec un mot de passe aléatoire
 $pseudo = 'admin';
 $email = 'admin@example.com';
-$hash = password_hash('admin1234', PASSWORD_DEFAULT);
+$mdp_admin = bin2hex(random_bytes(6));
+$hash = password_hash($mdp_admin, PASSWORD_DEFAULT);
 
 $stmt = mysqli_prepare($db, "INSERT IGNORE INTO utilisateurs (pseudo, email, mot_de_passe, est_admin) VALUES (?, ?, ?, 1)");
 mysqli_stmt_bind_param($stmt, "sss", $pseudo, $email, $hash);
 mysqli_stmt_execute($stmt);
+
+if (mysqli_stmt_affected_rows($stmt) > 0) {
+    echo "Compte admin créé. Identifiant : admin / mot de passe : $mdp_admin\n";
+    echo "Note-le maintenant : il ne sera plus affiché.\n";
+} else {
+    echo "Le compte admin existe déjà.\n";
+}
 mysqli_stmt_close($stmt);
 
 echo "Installation terminée.\n";
