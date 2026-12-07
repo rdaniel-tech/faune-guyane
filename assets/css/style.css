@@ -1,0 +1,205 @@
+/* Faune de Guyane : feuille de style du site (par-dessus Bootstrap) */
+
+:root {
+    --canopee: #0F2E24;
+    --police-titre: Bahnschrift, "DIN Alternate", "Franklin Gothic Medium", "Arial Narrow", sans-serif;
+
+    --bs-body-font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+    --bs-body-bg: #F3F6F3;
+    --bs-body-color: #16251D;
+    --bs-primary: #1F6F4A;
+    --bs-primary-rgb: 31, 111, 74;
+    --bs-link-color: #1F6F4A;
+    --bs-link-color-rgb: 31, 111, 74;
+    --bs-link-hover-color: #134A31;
+    --bs-link-hover-color-rgb: 19, 74, 49;
+    --bs-border-color: #D5DFD7;
+}
+
+[data-bs-theme="dark"] {
+    --bs-body-bg: #0C1713;
+    --bs-body-color: #DCE6DF;
+    --bs-tertiary-bg: #12211B;
+    --bs-secondary-bg: #162821;
+    --bs-border-color: #26392F;
+    --bs-link-color: #6FD1A0;
+    --bs-link-color-rgb: 111, 209, 160;
+    --bs-link-hover-color: #9BE3BF;
+    --bs-link-hover-color-rgb: 155, 227, 191;
+}
+
+h1, h2, h3, h4, .navbar-brand, .titre {
+    font-family: var(--police-titre);
+    color: inherit;
+}
+
+.btn-primary {
+    --bs-btn-bg: #1F6F4A;
+    --bs-btn-border-color: #1F6F4A;
+    --bs-btn-hover-bg: #185A3C;
+    --bs-btn-hover-border-color: #185A3C;
+    --bs-btn-active-bg: #134A31;
+    --bs-btn-active-border-color: #134A31;
+    --bs-btn-disabled-bg: #1F6F4A;
+    --bs-btn-disabled-border-color: #1F6F4A;
+}
+
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 3px solid #E9B949;
+    outline-offset: 2px;
+}
+
+/* Barre de navigation */
+.site-nav {
+    background: var(--canopee);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.site-nav .navbar-brand {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+/* En-tête de la page d'accueil */
+.hero {
+    color: #fff;
+    padding: clamp(3rem, 8vw, 5.5rem) 0 2.25rem;
+    background:
+        radial-gradient(60% 90% at 88% 0%, rgba(199, 154, 30, 0.38), transparent 62%),
+        radial-gradient(55% 80% at 6% 100%, rgba(15, 107, 110, 0.6), transparent 66%),
+        repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 42px),
+        linear-gradient(165deg, #134331, var(--canopee));
+}
+.hero h1 {
+    font-size: clamp(2.8rem, 7.5vw, 5.4rem);
+    line-height: 0.95;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    max-width: 11ch;
+    text-wrap: balance;
+    margin-bottom: 1.25rem;
+}
+.hero .chapo {
+    max-width: 50ch;
+    font-size: 1.15rem;
+    color: rgba(255, 255, 255, 0.84);
+    margin-bottom: 0;
+}
+
+/* Filtre par milieu */
+.puces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 2rem;
+}
+.puce {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s;
+}
+.puce::before {
+    content: "";
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    background: var(--c, #9FB3A8);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+.puce:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+}
+.puce[aria-current="page"]::before {
+    box-shadow: 0 0 0 2px rgba(15, 46, 36, 0.25);
+}
+.puce[aria-current="page"] {
+    background: #fff;
+    border-color: #fff;
+    color: var(--canopee);
+}
+.puce .nb {
+    font-weight: 500;
+    opacity: 0.75;
+}
+
+/* Fiches animaux */
+.fiches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 1.5rem;
+}
+.fiche {
+    --c: #7C8A82;
+    display: flex;
+    flex-direction: column;
+    background: var(--bs-tertiary-bg, #fff);
+    border: 1px solid var(--bs-border-color);
+    border-top: 6px solid var(--c);
+    border-radius: 6px;
+    padding: 1.4rem 1.4rem 1.2rem;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+.fiche:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px -14px var(--c);
+}
+.fiche h2 {
+    font-size: 1.6rem;
+    line-height: 1.1;
+    font-weight: 700;
+    margin-bottom: 0.7rem;
+}
+.fiche p {
+    flex: 1;
+    max-width: 60ch;
+    line-height: 1.55;
+}
+.fiche .milieux {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+}
+
+/* Étiquette de milieu : la couleur --c est donnée par la page */
+.etiquette {
+    --c: #7C8A82;
+    display: inline-block;
+    padding: 0.2rem 0.65rem;
+    border-radius: 4px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    background: color-mix(in srgb, var(--c) 15%, transparent);
+    color: color-mix(in srgb, var(--c) 70%, #000);
+}
+[data-bs-theme="dark"] .etiquette {
+    color: color-mix(in srgb, var(--c) 50%, #fff);
+}
+
+.vide {
+    padding: 2.5rem 1.5rem;
+    border: 2px dashed var(--bs-border-color);
+    border-radius: 6px;
+    text-align: center;
+}
+
+.pied {
+    border-top: 1px solid var(--bs-border-color);
+    padding: 1.5rem 0;
+    color: var(--bs-secondary-color);
+    font-size: 0.92rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fiche, .puce { transition: none; }
+    .fiche:hover { transform: none; }
+}
