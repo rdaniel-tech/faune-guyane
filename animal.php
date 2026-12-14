@@ -13,7 +13,7 @@ if (isset($_GET['hasard'])) {
 
 $id = (int) ($_GET['id'] ?? 0);
 
-$stmt = mysqli_prepare($db, "SELECT a.id, a.nom, a.description,
+$stmt = mysqli_prepare($db, "SELECT a.id, a.nom, a.description, a.nom_scientifique, a.taille, a.regime, a.statut, a.anecdote,
         GROUP_CONCAT(m.nom ORDER BY m.nom SEPARATOR '||') AS milieux
         FROM animaux a
         LEFT JOIN animal_milieu am ON am.animal_id = a.id
@@ -36,6 +36,15 @@ if (!$animal) {
 
 $liste = $animal['milieux'] !== null && $animal['milieux'] !== '' ? explode('||', $animal['milieux']) : [];
 $couleur = count($liste) > 0 ? couleur_milieu($liste[0]) : '#7C8A82';
+
+// Couleur du badge de statut de conservation
+$couleurs_statut = [
+    'Préoccupation mineure' => '#3C9A5F',
+    'Quasi menacé'          => '#8FA31E',
+    'Vulnérable'            => '#D9A400',
+    'En danger'             => '#E0701B',
+    'En danger critique'    => '#C62828',
+];
 
 // Trois animaux qui vivent dans le même milieu
 $voisins = [];
@@ -60,8 +69,11 @@ require 'entete.php';
 <p><a href="index.php">&larr; Tous les animaux</a></p>
 
 <article class="detail" style="--c: <?= htmlspecialchars($couleur) ?>">
-<?php $id_coeur = (int) $animal["id"]; require "vues/coeur.php"; ?>
+    <?php $id_coeur = (int) $animal["id"]; require "vues/coeur.php"; ?>
     <h1><?= htmlspecialchars($animal['nom']) ?></h1>
+    <?php if (!empty($animal['nom_scientifique'])) { ?>
+        <p class="nom-sci"><?= htmlspecialchars($animal['nom_scientifique']) ?></p>
+    <?php } ?>
     <div class="milieux mb-3">
         <?php foreach ($liste as $nom_milieu) { ?>
             <span class="etiquette" style="--c: <?= htmlspecialchars(couleur_milieu($nom_milieu)) ?>"><?= htmlspecialchars($nom_milieu) ?></span>
@@ -70,7 +82,31 @@ require 'entete.php';
             <span class="etiquette">Milieu non précisé</span>
         <?php } ?>
     </div>
+
+    <?php if (!empty($animal['taille']) || !empty($animal['regime']) || !empty($animal['statut'])) { ?>
+        <div class="faits">
+            <?php if (!empty($animal['taille'])) { ?>
+                <div class="fait"><div class="etiq">Taille</div><div class="val"><?= htmlspecialchars($animal['taille']) ?></div></div>
+            <?php } ?>
+            <?php if (!empty($animal['regime'])) { ?>
+                <div class="fait"><div class="etiq">Régime</div><div class="val"><?= htmlspecialchars($animal['regime']) ?></div></div>
+            <?php } ?>
+            <?php if (!empty($animal['statut'])) { ?>
+                <div class="fait"><div class="etiq">Conservation</div>
+                    <div class="val"><span class="statut" style="--c: <?= htmlspecialchars($couleurs_statut[$animal['statut']] ?? '#7C8A82') ?>"><?= htmlspecialchars($animal['statut']) ?></span></div>
+                </div>
+            <?php } ?>
+        </div>
+    <?php } ?>
+
     <p class="description"><?= nl2br(htmlspecialchars($animal['description'] ?? '')) ?></p>
+
+    <?php if (!empty($animal['anecdote'])) { ?>
+        <div class="savais-tu">
+            <strong>Le savais-tu ?</strong>
+            <p class="mb-0"><?= htmlspecialchars($animal['anecdote']) ?></p>
+        </div>
+    <?php } ?>
 </article>
 
 <?php if (count($voisins) > 0) { ?>

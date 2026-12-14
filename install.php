@@ -1,6 +1,6 @@
 <?php
 // Installation : crée la base (si possible), les tables, les milieux et le compte admin.
-// Peut être relancé sans danger : rien n'est écrasé.
+// Peut être relancé sans danger : rien n'est écrasé, les colonnes manquantes sont ajoutées.
 header('Content-Type: text/plain; charset=utf-8');
 require_once 'config.php';
 mysqli_report(MYSQLI_REPORT_OFF);
@@ -46,13 +46,36 @@ $requetes = [
         FOREIGN KEY (animal_id) REFERENCES animaux(id) ON DELETE CASCADE,
         FOREIGN KEY (milieu_id) REFERENCES milieux(id) ON DELETE CASCADE
     ) ENGINE=InnoDB",
-    "CREATE TABLE IF NOT EXISTS favoris (utilisateur_id INT NOT NULL, animal_id INT NOT NULL, PRIMARY KEY (utilisateur_id, animal_id), FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE, FOREIGN KEY (animal_id) REFERENCES animaux(id) ON DELETE CASCADE) ENGINE=InnoDB",
+    "CREATE TABLE IF NOT EXISTS favoris (
+        utilisateur_id INT NOT NULL,
+        animal_id INT NOT NULL,
+        PRIMARY KEY (utilisateur_id, animal_id),
+        FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE,
+        FOREIGN KEY (animal_id) REFERENCES animaux(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB",
     "INSERT IGNORE INTO milieux (nom) VALUES ('Forêt'), ('Mangrove'), ('Rivière'), ('Savane')",
 ];
 
 foreach ($requetes as $sql) {
     if (!mysqli_query($db, $sql)) {
         exit("Erreur SQL : " . mysqli_error($db) . "\n");
+    }
+}
+
+// Fiche détaillée des animaux : colonnes ajoutées si elles n'existent pas encore
+$colonnes = [
+    'nom_scientifique' => 'VARCHAR(150) NULL',
+    'taille'           => 'VARCHAR(100) NULL',
+    'regime'           => 'VARCHAR(100) NULL',
+    'statut'           => 'VARCHAR(40) NULL',
+    'anecdote'         => 'TEXT NULL',
+];
+foreach ($colonnes as $nom_colonne => $definition) {
+    $res = mysqli_query($db, "SHOW COLUMNS FROM animaux LIKE '$nom_colonne'");
+    if ($res && mysqli_num_rows($res) === 0) {
+        if (!mysqli_query($db, "ALTER TABLE animaux ADD COLUMN $nom_colonne $definition")) {
+            exit("Erreur SQL : " . mysqli_error($db) . "\n");
+        }
     }
 }
 
