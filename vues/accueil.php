@@ -1,8 +1,16 @@
 <?php
 // Vue de la page d'accueil. Variables fournies par index.php :
-//   $milieux (id, nom, nb), $animaux (nom, description, milieux), $total, $filtre
+//   $milieux (id, nom, nb), $animaux (id, nom, description, milieux), $total, $filtre, $q
+
+// Couleur du hero : celle du milieu choisi, vert forêt par défaut
+$teinte = '#1F6F4A';
+foreach ($milieux as $m) {
+    if ($filtre === (int) $m['id']) {
+        $teinte = couleur_milieu($m['nom']);
+    }
+}
 ?>
-<header class="hero">
+<header class="hero" style="--accent: <?= htmlspecialchars($teinte) ?>">
     <div class="container">
         <h1>Faune de Guyane</h1>
         <p class="chapo">Les animaux de la forêt, de la mangrove, des fleuves et de la savane. Choisis un milieu pour ne voir que ceux qui y vivent.</p>
@@ -19,13 +27,27 @@
                 </a>
             <?php } ?>
         </nav>
+
+        <form class="recherche" method="get" action="index.php" role="search">
+            <?php if ($filtre > 0) { ?>
+                <input type="hidden" name="milieu" value="<?= (int) $filtre ?>">
+            <?php } ?>
+            <label for="q" class="visually-hidden">Rechercher un animal</label>
+            <input type="search" id="q" name="q" value="<?= htmlspecialchars($q) ?>" placeholder="Rechercher un animal" maxlength="60">
+            <button type="submit">Rechercher</button>
+            <a href="animal.php?hasard=1">Animal au hasard</a>
+        </form>
     </div>
 </header>
 
 <main class="container py-5">
     <?php if (count($animaux) === 0) { ?>
         <div class="vide">
-            <p class="h5 mb-2">Aucun animal dans ce milieu pour le moment.</p>
+            <?php if ($q !== '') { ?>
+                <p class="h5 mb-2">Aucun animal ne correspond à « <?= htmlspecialchars($q) ?> ».</p>
+            <?php } else { ?>
+                <p class="h5 mb-2">Aucun animal dans ce milieu pour le moment.</p>
+            <?php } ?>
             <a href="index.php">Voir tous les animaux</a>
         </div>
     <?php } else { ?>
@@ -35,7 +57,8 @@
                 $couleur = count($liste) > 0 ? couleur_milieu($liste[0]) : '#7C8A82';
             ?>
                 <article class="fiche" style="--c: <?= htmlspecialchars($couleur) ?>">
-                    <h2><?= htmlspecialchars($a['nom']) ?></h2>
+<?php $id_coeur = (int) $a["id"]; require "vues/coeur.php"; ?>
+                    <h2><a class="lien-fiche stretched-link" href="animal.php?id=<?= (int) $a['id'] ?>"><?= htmlspecialchars($a['nom']) ?></a></h2>
                     <p><?= htmlspecialchars($a['description'] ?? '') ?></p>
                     <div class="milieux">
                         <?php foreach ($liste as $nom_milieu) { ?>

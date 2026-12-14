@@ -22,6 +22,7 @@ $est_sombre = (($_COOKIE['theme'] ?? 'clair') === 'sombre');
         <a class="navbar-brand" href="<?= $base ?>index.php">Faune de Guyane</a>
         <ul class="navbar-nav me-auto">
             <li class="nav-item"><a class="nav-link" href="<?= $base ?>index.php">Accueil</a></li>
+            <?php if (isset($_SESSION["id"])) { ?><li class="nav-item"><a class="nav-link" href="<?= $base ?>mes_favoris.php">Mes favoris</a></li><?php } ?>
             <?php if (!empty($_SESSION['est_admin'])) { ?>
                 <li class="nav-item"><a class="nav-link" href="<?= $base ?>admin/index.php">Administration</a></li>
             <?php } ?>

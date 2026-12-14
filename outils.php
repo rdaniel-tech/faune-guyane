@@ -16,3 +16,17 @@ function couleur_milieu($nom) {
     }
     return 'hsl(' . (crc32($cle) % 360) . ' 55% 38%)';
 }
+
+// Identifiants des animaux mis en favori par un utilisateur
+function ids_favoris($db, $utilisateur) {
+    $ids = [];
+    $stmt = mysqli_prepare($db, "SELECT animal_id FROM favoris WHERE utilisateur_id = ?");
+    mysqli_stmt_bind_param($stmt, "i", $utilisateur);
+    mysqli_stmt_execute($stmt);
+    $res = mysqli_stmt_get_result($stmt);
+    while ($ligne = mysqli_fetch_assoc($res)) {
+        $ids[] = (int) $ligne['animal_id'];
+    }
+    mysqli_stmt_close($stmt);
+    return $ids;
+}

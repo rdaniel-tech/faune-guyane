@@ -46,6 +46,7 @@ $requetes = [
         FOREIGN KEY (animal_id) REFERENCES animaux(id) ON DELETE CASCADE,
         FOREIGN KEY (milieu_id) REFERENCES milieux(id) ON DELETE CASCADE
     ) ENGINE=InnoDB",
+    "CREATE TABLE IF NOT EXISTS favoris (utilisateur_id INT NOT NULL, animal_id INT NOT NULL, PRIMARY KEY (utilisateur_id, animal_id), FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE, FOREIGN KEY (animal_id) REFERENCES animaux(id) ON DELETE CASCADE) ENGINE=InnoDB",
     "INSERT IGNORE INTO milieux (nom) VALUES ('Forêt'), ('Mangrove'), ('Rivière'), ('Savane')",
 ];
 
