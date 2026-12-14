@@ -72,6 +72,33 @@ $dernier = $_SESSION['quiz']['dernier'];
 $_SESSION['quiz']['dernier'] = null;
 $score = $_SESSION['quiz']['score'];
 
+// Fin de partie : on enregistre le score une seule fois (si le joueur est connecté)
+$stats_quiz = null;
+$niveau = null;
+if ($nb > 0 && $i >= $nb && isset($_SESSION['id'])) {
+    $uid = (int) $_SESSION['id'];
+    if (empty($_SESSION['quiz']['enregistre'])) {
+        $stmt = mysqli_prepare($db, "INSERT INTO resultats_quiz (utilisateur_id, score, nb_questions) VALUES (?, ?, ?)");
+        if ($stmt) {
+            $sc = (int) $score;
+            $nq = (int) $nb;
+            mysqli_stmt_bind_param($stmt, "iii", $uid, $sc, $nq);
+            mysqli_stmt_execute($stmt);
+            mysqli_stmt_close($stmt);
+        }
+        $_SESSION['quiz']['enregistre'] = true;
+    }
+    $stmt = mysqli_prepare($db, "SELECT COUNT(*) AS parties, COALESCE(SUM(score), 0) AS total, COALESCE(MAX(score), 0) AS meilleur
+            FROM resultats_quiz WHERE utilisateur_id = ?");
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, "i", $uid);
+        mysqli_stmt_execute($stmt);
+        $stats_quiz = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+        mysqli_stmt_close($stmt);
+        $niveau = niveau_quiz((int) $stats_quiz['total']);
+    }
+}
+
 // Question en cours : une bonne réponse et jusqu'à trois mauvaises, dans le désordre
 $options = [];
 $animal_nom = '';
@@ -107,7 +134,10 @@ if ($i < $nb) {
 $titre = 'Quiz - Faune de Guyane';
 require 'entete.php';
 ?>
-<h1 class="mb-4">Quiz : devine où il vit</h1>
+<div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-4">
+    <h1 class="mb-0">Quiz : devine où il vit</h1>
+    <a href="classement.php">Voir le classement</a>
+</div>
 
 <?php if ($dernier !== null) { ?>
     <div class="alert <?= $dernier['ok'] ? 'alert-success' : 'alert-danger' ?>">
@@ -125,7 +155,13 @@ require 'entete.php';
     <div class="detail" style="--c: #1F6F4A">
         <h2 class="h3">Partie terminée</h2>
         <p class="display-5 titre mb-3"><?= (int) $score ?> / <?= (int) $nb ?></p>
+        <?php if ($stats_quiz !== null) { ?>
+        <p class="text-secondary mb-3">Niveau : <strong><?= htmlspecialchars($niveau['nom']) ?></strong> &middot; meilleur score : <?= (int) $stats_quiz['meilleur'] ?> / <?= (int) $nb ?> &middot; <?= (int) $stats_quiz['parties'] ?> partie<?= (int) $stats_quiz['parties'] > 1 ? 's' : '' ?></p>
+        <?php } else { ?>
+        <p class="text-secondary mb-3"><a href="connexion.php">Connecte-toi</a> pour enregistrer tes scores et entrer dans le classement.</p>
+        <?php } ?>
         <a class="btn btn-primary" href="quiz.php?recommencer=1">Rejouer</a>
+        <a class="btn btn-outline-secondary" href="classement.php">Classement</a>
         <a class="btn btn-outline-secondary" href="index.php">Retour aux animaux</a>
     </div>
 <?php } else { ?>

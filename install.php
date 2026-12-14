@@ -93,4 +93,58 @@ if (mysqli_stmt_affected_rows($stmt) > 0) {
 }
 mysqli_stmt_close($stmt);
 
+// ---- Fonctionnalités ajoutées : catégories, caractéristiques, observations, résultats du quiz ----
+$requetes_suite = [
+    "CREATE TABLE IF NOT EXISTS caracteristiques (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        nom VARCHAR(50) NOT NULL UNIQUE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS animal_caracteristique (
+        animal_id INT NOT NULL,
+        caracteristique_id INT NOT NULL,
+        PRIMARY KEY (animal_id, caracteristique_id),
+        FOREIGN KEY (animal_id) REFERENCES animaux(id) ON DELETE CASCADE,
+        FOREIGN KEY (caracteristique_id) REFERENCES caracteristiques(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS observations (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        utilisateur_id INT NOT NULL,
+        animal_id INT NOT NULL,
+        commune VARCHAR(60) NOT NULL,
+        date_observation DATE NOT NULL,
+        commentaire VARCHAR(500) NULL,
+        statut VARCHAR(10) NOT NULL DEFAULT 'attente',
+        date_creation TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE,
+        FOREIGN KEY (animal_id) REFERENCES animaux(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS resultats_quiz (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        utilisateur_id INT NOT NULL,
+        score TINYINT NOT NULL,
+        nb_questions TINYINT NOT NULL,
+        date_quiz TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "INSERT IGNORE INTO caracteristiques (nom) VALUES ('Nocturne'), ('Aquatique'), ('Arboricole'), ('Venimeux ou toxique')",
+];
+foreach ($requetes_suite as $sql_suite) {
+    if (!mysqli_query($db, $sql_suite)) {
+        echo "Erreur : " . mysqli_error($db) . "\n";
+        exit(1);
+    }
+}
+$colonnes_suite = mysqli_query($db, "SHOW COLUMNS FROM animaux LIKE 'categorie'");
+if ($colonnes_suite && mysqli_num_rows($colonnes_suite) === 0) {
+    mysqli_query($db, "ALTER TABLE animaux ADD categorie VARCHAR(40) NULL");
+}
+echo "Carnet d'observations, classement du quiz et catégories : OK\n";
+// ---- Présentation des milieux (page de chaque milieu) ----
+foreach (['description' => 'TEXT NULL', 'fait_cle' => 'VARCHAR(255) NULL'] as $colonne_milieu => $definition_milieu) {
+    $colonnes_milieu = mysqli_query($db, "SHOW COLUMNS FROM milieux LIKE '" . $colonne_milieu . "'");
+    if ($colonnes_milieu && mysqli_num_rows($colonnes_milieu) === 0) {
+        mysqli_query($db, "ALTER TABLE milieux ADD " . $colonne_milieu . " " . $definition_milieu);
+    }
+}
+echo "Présentation des milieux : OK\n";
 echo "Installation terminée.\n";

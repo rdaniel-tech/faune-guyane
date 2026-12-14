@@ -11,15 +11,40 @@ if (isset($_GET['hasard'])) {
     exit;
 }
 
+// Animal précédent ou suivant dans l'ordre alphabétique (on boucle au début ou à la fin)
+function voisin_alphabetique($db, $id, $nom, $suivant) {
+    $sql = $suivant
+        ? "SELECT id, nom FROM animaux WHERE nom > ? ORDER BY nom ASC LIMIT 1"
+        : "SELECT id, nom FROM animaux WHERE nom < ? ORDER BY nom DESC LIMIT 1";
+    $stmt = mysqli_prepare($db, $sql);
+    mysqli_stmt_bind_param($stmt, "s", $nom);
+    mysqli_stmt_execute($stmt);
+    $ligne = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    mysqli_stmt_close($stmt);
+    if (!$ligne) {
+        $res = mysqli_query($db, $suivant
+            ? "SELECT id, nom FROM animaux ORDER BY nom ASC LIMIT 1"
+            : "SELECT id, nom FROM animaux ORDER BY nom DESC LIMIT 1");
+        $ligne = mysqli_fetch_assoc($res);
+    }
+    return ($ligne && (int) $ligne['id'] !== $id) ? $ligne : null;
+}
+
 $id = (int) ($_GET['id'] ?? 0);
 
-$stmt = mysqli_prepare($db, "SELECT a.id, a.nom, a.description, a.nom_scientifique, a.taille, a.regime, a.statut, a.anecdote,
-        GROUP_CONCAT(m.nom ORDER BY m.nom SEPARATOR '||') AS milieux
+$stmt = mysqli_prepare($db, "SELECT a.id, a.nom, a.description, a.nom_scientifique, a.taille, a.regime, a.statut, a.anecdote, a.categorie,
+        (SELECT GROUP_CONCAT(c.nom ORDER BY c.nom SEPARATOR '||') FROM animal_caracteristique ac
+          JOIN caracteristiques c ON c.id = ac.caracteristique_id WHERE ac.animal_id = a.id) AS caracs,
+        GROUP_CONCAT(m.nom ORDER BY m.nom SEPARATOR '||') AS milieux,
+        GROUP_CONCAT(m.id ORDER BY m.nom SEPARATOR '||') AS milieux_ids
         FROM animaux a
         LEFT JOIN animal_milieu am ON am.animal_id = a.id
         LEFT JOIN milieux m ON m.id = am.milieu_id
         WHERE a.id = ?
         GROUP BY a.id");
+if (!$stmt) {
+    exit("La base de données doit être mise à jour : ouvre install.php une fois.");
+}
 mysqli_stmt_bind_param($stmt, "i", $id);
 mysqli_stmt_execute($stmt);
 $animal = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -35,25 +60,19 @@ if (!$animal) {
 }
 
 $liste = $animal['milieux'] !== null && $animal['milieux'] !== '' ? explode('||', $animal['milieux']) : [];
+$ids_milieux = $animal['milieux_ids'] !== null && $animal['milieux_ids'] !== '' ? explode('||', $animal['milieux_ids']) : [];
 $couleur = count($liste) > 0 ? couleur_milieu($liste[0]) : '#7C8A82';
+$caracs = $animal['caracs'] !== null && $animal['caracs'] !== '' ? explode('||', $animal['caracs']) : [];
 
-// Couleur du badge de statut de conservation
-$couleurs_statut = [
-    'Préoccupation mineure' => '#3C9A5F',
-    'Quasi menacé'          => '#8FA31E',
-    'Vulnérable'            => '#D9A400',
-    'En danger'             => '#E0701B',
-    'En danger critique'    => '#C62828',
-];
-
-// Trois animaux qui vivent dans le même milieu
+// Quatre animaux qui vivent dans le même milieu
 $voisins = [];
-$stmt = mysqli_prepare($db, "SELECT DISTINCT a.id, a.nom
+$stmt = mysqli_prepare($db, "SELECT a.id, a.nom, a.nom_scientifique
         FROM animaux a
         JOIN animal_milieu am ON am.animal_id = a.id
         WHERE am.milieu_id IN (SELECT milieu_id FROM animal_milieu WHERE animal_id = ?)
           AND a.id <> ?
-        ORDER BY RAND() LIMIT 3");
+        GROUP BY a.id
+        ORDER BY RAND() LIMIT 4");
 mysqli_stmt_bind_param($stmt, "ii", $id, $id);
 mysqli_stmt_execute($stmt);
 $res = mysqli_stmt_get_result($stmt);
@@ -62,59 +81,40 @@ while ($ligne = mysqli_fetch_assoc($res)) {
 }
 mysqli_stmt_close($stmt);
 
+$precedent = voisin_alphabetique($db, $id, $animal['nom'], false);
+$suivant = voisin_alphabetique($db, $id, $animal['nom'], true);
+
+// Observations validées de cet animal (les trois dernières et le total)
+$nb_obs = 0;
+$obs_animal = [];
+$stmt = mysqli_prepare($db, "SELECT COUNT(*) AS n FROM observations WHERE animal_id = ? AND statut = 'validee'");
+if ($stmt) {
+    mysqli_stmt_bind_param($stmt, "i", $id);
+    mysqli_stmt_execute($stmt);
+    $nb_obs = (int) mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['n'];
+    mysqli_stmt_close($stmt);
+}
+$stmt = mysqli_prepare($db, "SELECT o.commune, o.date_observation, u.pseudo
+        FROM observations o JOIN utilisateurs u ON u.id = o.utilisateur_id
+        WHERE o.animal_id = ? AND o.statut = 'validee'
+        ORDER BY o.date_observation DESC, o.id DESC LIMIT 3");
+if ($stmt) {
+    mysqli_stmt_bind_param($stmt, "i", $id);
+    mysqli_stmt_execute($stmt);
+    $res = mysqli_stmt_get_result($stmt);
+    while ($ligne = mysqli_fetch_assoc($res)) {
+        $obs_animal[] = $ligne;
+    }
+    mysqli_stmt_close($stmt);
+}
+
 $favoris = isset($_SESSION["id"]) ? ids_favoris($db, (int) $_SESSION["id"]) : [];
+
+// Cookie des animaux récemment consultés (avant tout affichage)
+memoriser_recent((int) $animal['id']);
+
 $titre = $animal['nom'] . ' - Faune de Guyane';
+$pleine_largeur = true;
 require 'entete.php';
-?>
-<p><a href="index.php">&larr; Tous les animaux</a></p>
-
-<article class="detail" style="--c: <?= htmlspecialchars($couleur) ?>">
-    <?php $id_coeur = (int) $animal["id"]; require "vues/coeur.php"; ?>
-    <h1><?= htmlspecialchars($animal['nom']) ?></h1>
-    <?php if (!empty($animal['nom_scientifique'])) { ?>
-        <p class="nom-sci"><?= htmlspecialchars($animal['nom_scientifique']) ?></p>
-    <?php } ?>
-    <div class="milieux mb-3">
-        <?php foreach ($liste as $nom_milieu) { ?>
-            <span class="etiquette" style="--c: <?= htmlspecialchars(couleur_milieu($nom_milieu)) ?>"><?= htmlspecialchars($nom_milieu) ?></span>
-        <?php } ?>
-        <?php if (count($liste) === 0) { ?>
-            <span class="etiquette">Milieu non précisé</span>
-        <?php } ?>
-    </div>
-
-    <?php if (!empty($animal['taille']) || !empty($animal['regime']) || !empty($animal['statut'])) { ?>
-        <div class="faits">
-            <?php if (!empty($animal['taille'])) { ?>
-                <div class="fait"><div class="etiq">Taille</div><div class="val"><?= htmlspecialchars($animal['taille']) ?></div></div>
-            <?php } ?>
-            <?php if (!empty($animal['regime'])) { ?>
-                <div class="fait"><div class="etiq">Régime</div><div class="val"><?= htmlspecialchars($animal['regime']) ?></div></div>
-            <?php } ?>
-            <?php if (!empty($animal['statut'])) { ?>
-                <div class="fait"><div class="etiq">Conservation</div>
-                    <div class="val"><span class="statut" style="--c: <?= htmlspecialchars($couleurs_statut[$animal['statut']] ?? '#7C8A82') ?>"><?= htmlspecialchars($animal['statut']) ?></span></div>
-                </div>
-            <?php } ?>
-        </div>
-    <?php } ?>
-
-    <p class="description"><?= nl2br(htmlspecialchars($animal['description'] ?? '')) ?></p>
-
-    <?php if (!empty($animal['anecdote'])) { ?>
-        <div class="savais-tu">
-            <strong>Le savais-tu ?</strong>
-            <p class="mb-0"><?= htmlspecialchars($animal['anecdote']) ?></p>
-        </div>
-    <?php } ?>
-</article>
-
-<?php if (count($voisins) > 0) { ?>
-    <h2 class="h4 mt-5 mb-3">Dans le même milieu</h2>
-    <div class="d-flex flex-wrap gap-2">
-        <?php foreach ($voisins as $v) { ?>
-            <a class="btn btn-outline-secondary" href="animal.php?id=<?= (int) $v['id'] ?>"><?= htmlspecialchars($v['nom']) ?></a>
-        <?php } ?>
-    </div>
-<?php } ?>
-<?php require 'pied.php'; ?>
+require 'vues/fiche.php';
+require 'pied.php';

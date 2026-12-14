@@ -15,6 +15,7 @@ $est_sombre = (($_COOKIE['theme'] ?? 'clair') === 'sombre');
     <title><?= htmlspecialchars($titre) ?></title>
     <link rel="stylesheet" href="<?= $base ?>assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="<?= $base ?>assets/css/style.css">
+    <link rel="stylesheet" href="<?= $base ?>assets/css/finitions.css">
 </head>
 <body>
 <nav class="navbar navbar-expand site-nav" data-bs-theme="dark">
@@ -23,6 +24,9 @@ $est_sombre = (($_COOKIE['theme'] ?? 'clair') === 'sombre');
         <ul class="navbar-nav me-auto">
             <li class="nav-item"><a class="nav-link" href="<?= $base ?>index.php">Accueil</a></li>
             <li class="nav-item"><a class="nav-link" href="<?= $base ?>quiz.php">Quiz</a></li>
+            <li class="nav-item"><a class="nav-link" href="<?= $base ?>carte.php">Carte</a></li>
+            <li class="nav-item"><a class="nav-link" href="<?= $base ?>observations.php">Observations</a></li>
+            <li class="nav-item"><a class="nav-link" href="<?= $base ?>comparateur.php">Comparateur<?php if (!empty($_SESSION["comparaison"]) && is_array($_SESSION["comparaison"])) { ?> <span class="badge text-bg-secondary"><?= count($_SESSION["comparaison"]) ?></span><?php } ?></a></li>
             <?php if (isset($_SESSION["id"])) { ?><li class="nav-item"><a class="nav-link" href="<?= $base ?>mes_favoris.php">Mes favoris</a></li><?php } ?>
             <?php if (!empty($_SESSION['est_admin'])) { ?>
                 <li class="nav-item"><a class="nav-link" href="<?= $base ?>admin/index.php">Administration</a></li>

@@ -28,12 +28,33 @@ foreach ($milieux as $m) {
             <?php } ?>
         </nav>
 
-        <form class="recherche" method="get" action="index.php" role="search">
+        <?php if ($filtre > 0) { ?>
+    <p class="milieu-lien"><a href="milieu.php?id=<?= (int) $filtre ?>">En savoir plus sur ce milieu</a></p>
+    <?php } ?>
+    <form class="recherche" method="get" action="index.php" role="search">
             <?php if ($filtre > 0) { ?>
                 <input type="hidden" name="milieu" value="<?= (int) $filtre ?>">
             <?php } ?>
             <label for="q" class="visually-hidden">Rechercher un animal</label>
             <input type="search" id="q" name="q" value="<?= htmlspecialchars($q) ?>" placeholder="Rechercher un animal" maxlength="60">
+            <?php if (!empty($liste_categories)) { ?>
+                <label for="categorie" class="visually-hidden">Catégorie</label>
+                <select id="categorie" name="categorie">
+                    <option value="">Toutes les catégories</option>
+                    <?php foreach ($liste_categories as $cat) { ?>
+                        <option value="<?= htmlspecialchars($cat) ?>" <?= ($categorie_choisie ?? '') === $cat ? 'selected' : '' ?>><?= htmlspecialchars($cat) ?></option>
+                    <?php } ?>
+                </select>
+            <?php } ?>
+            <?php if (!empty($liste_caracs)) { ?>
+                <label for="carac" class="visually-hidden">Caractéristique</label>
+                <select id="carac" name="carac">
+                    <option value="">Toutes les caractéristiques</option>
+                    <?php foreach ($liste_caracs as $car) { ?>
+                        <option value="<?= (int) $car['id'] ?>" <?= ($carac_choisie ?? 0) === (int) $car['id'] ? 'selected' : '' ?>><?= htmlspecialchars($car['nom']) ?></option>
+                    <?php } ?>
+                </select>
+            <?php } ?>
             <button type="submit">Rechercher</button>
             <a href="animal.php?hasard=1">Animal au hasard</a>
         </form>
@@ -41,6 +62,9 @@ foreach ($milieux as $m) {
 </header>
 
 <main class="container py-5">
+    <?php if ($filtre === 0 && $q === '' && empty($categorie_choisie) && empty($carac_choisie)) { require "vues/du_jour.php"; } ?>
+    <?php if ($filtre === 0 && $q === '' && empty($categorie_choisie) && empty($carac_choisie)) { require "vues/milieux_cartes.php"; } ?>
+    <?php if ($filtre === 0 && $q === '') { require "vues/recents.php"; } ?>
     <?php if (count($animaux) === 0) { ?>
         <div class="vide">
             <?php if ($q !== '') { ?>
@@ -72,4 +96,5 @@ foreach ($milieux as $m) {
             <?php } ?>
         </div>
     <?php } ?>
+    <?php if ($filtre === 0 && $q === '' && empty($categorie_choisie) && empty($carac_choisie)) { require "vues/observations_recentes.php"; } ?>
 </main>

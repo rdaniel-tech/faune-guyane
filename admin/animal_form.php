@@ -4,6 +4,8 @@ require_once '../db.php';
 
 $statuts = ['Préoccupation mineure', 'Quasi menacé', 'Vulnérable', 'En danger', 'En danger critique'];
 
+$categories = ['Mammifère', 'Oiseau', 'Reptile', 'Amphibien', 'Poisson', 'Insecte', 'Arachnide', 'Crustacé', 'Autre'];
+
 $id = (int) ($_GET['id'] ?? 0);
 $nom = '';
 $description = '';
@@ -13,6 +15,8 @@ $regime = '';
 $statut = '';
 $anecdote = '';
 $coches = [];
+$categorie = '';
+$caracs_cochees = [];
 $erreurs = [];
 
 // Tous les milieux (pour les cases à cocher)
@@ -20,6 +24,15 @@ $tous = [];
 $res = mysqli_query($db, "SELECT id, nom FROM milieux ORDER BY nom");
 while ($l = mysqli_fetch_assoc($res)) {
     $tous[(int) $l['id']] = $l['nom'];
+}
+
+// Toutes les caractéristiques (pour les cases à cocher)
+$toutes_caracs = [];
+$res = mysqli_query($db, "SELECT id, nom FROM caracteristiques ORDER BY nom");
+if ($res) {
+    while ($l = mysqli_fetch_assoc($res)) {
+        $toutes_caracs[(int) $l['id']] = $l['nom'];
+    }
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -30,6 +43,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $regime = trim($_POST['regime'] ?? '');
     $statut = trim($_POST['statut'] ?? '');
     $anecdote = trim($_POST['anecdote'] ?? '');
+    $categorie = isset($_POST['categorie']) && is_string($_POST['categorie']) ? trim($_POST['categorie']) : '';
+    $demandees = array_map('intval', (array) ($_POST['caracteristiques'] ?? []));
+    $caracs_cochees = array_values(array_intersect($demandees, array_keys($toutes_caracs)));
     // On ne garde que des identifiants de milieux qui existent vraiment
     $demandes = array_map('intval', (array) ($_POST['milieux'] ?? []));
     $coches = array_values(array_intersect($demandes, array_keys($tous)));
@@ -39,6 +55,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (strlen($nom_sci) > 150 || strlen($taille) > 100 || strlen($regime) > 100 || strlen($anecdote) > 1000) {
         $erreurs[] = "Un des champs est trop long.";
+    }
+    if ($categorie !== '' && !in_array($categorie, $categories, true)) {
+        $erreurs[] = "Catégorie invalide.";
     }
     if ($statut !== '' && !in_array($statut, $statuts, true)) {
         $erreurs[] = "Statut de conservation invalide.";
@@ -51,14 +70,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($id > 0) {
             $stmt = mysqli_prepare($db, "UPDATE animaux SET nom = ?, description = ?,
                     nom_scientifique = NULLIF(?, ''), taille = NULLIF(?, ''), regime = NULLIF(?, ''),
-                    statut = NULLIF(?, ''), anecdote = NULLIF(?, '') WHERE id = ?");
-            mysqli_stmt_bind_param($stmt, "sssssssi", $nom, $description, $nom_sci, $taille, $regime, $statut, $anecdote, $id);
+                    statut = NULLIF(?, ''), anecdote = NULLIF(?, ''), categorie = NULLIF(?, '') WHERE id = ?");
+            mysqli_stmt_bind_param($stmt, "ssssssssi", $nom, $description, $nom_sci, $taille, $regime, $statut, $anecdote, $categorie, $id);
             $ok = mysqli_stmt_execute($stmt);
             mysqli_stmt_close($stmt);
         } else {
-            $stmt = mysqli_prepare($db, "INSERT INTO animaux (nom, description, nom_scientifique, taille, regime, statut, anecdote)
-                    VALUES (?, ?, NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''))");
-            mysqli_stmt_bind_param($stmt, "sssssss", $nom, $description, $nom_sci, $taille, $regime, $statut, $anecdote);
+            $stmt = mysqli_prepare($db, "INSERT INTO animaux (nom, description, nom_scientifique, taille, regime, statut, anecdote, categorie)
+                    VALUES (?, ?, NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''))");
+            mysqli_stmt_bind_param($stmt, "ssssssss", $nom, $description, $nom_sci, $taille, $regime, $statut, $anecdote, $categorie);
             $ok = mysqli_stmt_execute($stmt);
             $id = (int) mysqli_stmt_insert_id($stmt);
             mysqli_stmt_close($stmt);
@@ -79,6 +98,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($ok) {
+            $stmt = mysqli_prepare($db, "DELETE FROM animal_caracteristique WHERE animal_id = ?");
+            if ($stmt) {
+                mysqli_stmt_bind_param($stmt, "i", $id);
+                $ok = mysqli_stmt_execute($stmt);
+                mysqli_stmt_close($stmt);
+            } else {
+                $ok = false;
+            }
+        }
+        foreach ($caracs_cochees as $cid) {
+            if (!$ok) { break; }
+            $stmt = mysqli_prepare($db, "INSERT INTO animal_caracteristique (animal_id, caracteristique_id) VALUES (?, ?)");
+            if ($stmt) {
+                mysqli_stmt_bind_param($stmt, "ii", $id, $cid);
+                $ok = mysqli_stmt_execute($stmt);
+                mysqli_stmt_close($stmt);
+            } else {
+                $ok = false;
+            }
+        }
+
+        if ($ok) {
             mysqli_commit($db);
             header('Location: animaux.php');
             exit;
@@ -87,7 +128,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erreurs[] = "L'enregistrement a échoué.";
     }
 } elseif ($id > 0) {
-    $stmt = mysqli_prepare($db, "SELECT nom, description, nom_scientifique, taille, regime, statut, anecdote FROM animaux WHERE id = ?");
+    $stmt = mysqli_prepare($db, "SELECT nom, description, nom_scientifique, taille, regime, statut, anecdote, categorie FROM animaux WHERE id = ?");
     mysqli_stmt_bind_param($stmt, "i", $id);
     mysqli_stmt_execute($stmt);
     $a = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -103,6 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $regime = $a['regime'] ?? '';
     $statut = $a['statut'] ?? '';
     $anecdote = $a['anecdote'] ?? '';
+    $categorie = $a['categorie'] ?? '';
 
     $stmt = mysqli_prepare($db, "SELECT milieu_id FROM animal_milieu WHERE animal_id = ?");
     mysqli_stmt_bind_param($stmt, "i", $id);
@@ -112,6 +154,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $coches[] = (int) $l['milieu_id'];
     }
     mysqli_stmt_close($stmt);
+
+    $stmt = mysqli_prepare($db, "SELECT caracteristique_id FROM animal_caracteristique WHERE animal_id = ?");
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, "i", $id);
+        mysqli_stmt_execute($stmt);
+        $r = mysqli_stmt_get_result($stmt);
+        while ($l = mysqli_fetch_assoc($r)) {
+            $caracs_cochees[] = (int) $l['caracteristique_id'];
+        }
+        mysqli_stmt_close($stmt);
+    }
 }
 
 $base = '../';
@@ -156,6 +209,15 @@ require 'menu.php';
                 </select>
             </div>
             <div>
+                <label for="categorie" class="form-label">Catégorie</label>
+                <select class="form-select" id="categorie" name="categorie">
+                    <option value="">Non précisée</option>
+                    <?php foreach ($categories as $cat) { ?>
+                        <option value="<?= htmlspecialchars($cat) ?>" <?= $categorie === $cat ? 'selected' : '' ?>><?= htmlspecialchars($cat) ?></option>
+                    <?php } ?>
+                </select>
+            </div>
+            <div>
                 <label for="description" class="form-label">Description</label>
                 <textarea class="form-control" id="description" name="description" rows="4"><?= htmlspecialchars($description) ?></textarea>
             </div>
@@ -172,6 +234,17 @@ require 'menu.php';
                     </div>
                 <?php } ?>
             </fieldset>
+            <?php if (count($toutes_caracs) > 0) { ?>
+                <fieldset>
+                    <legend class="fs-6">Caractéristiques</legend>
+                    <?php foreach ($toutes_caracs as $cid => $cnom) { ?>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="checkbox" id="c<?= $cid ?>" name="caracteristiques[]" value="<?= $cid ?>" <?= in_array($cid, $caracs_cochees, true) ? 'checked' : '' ?>>
+                            <label class="form-check-label" for="c<?= $cid ?>"><?= htmlspecialchars($cnom) ?></label>
+                        </div>
+                    <?php } ?>
+                </fieldset>
+            <?php } ?>
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-primary">Enregistrer</button>
                 <a class="btn btn-outline-secondary" href="animaux.php">Annuler</a>

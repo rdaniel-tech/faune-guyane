@@ -41,6 +41,20 @@ if ($q !== '') {
     $valeurs[] = $motif;
 }
 
+// Filtres : catégorie (ex. Oiseau) et caractéristique (ex. Nocturne)
+$categorie_choisie = isset($_GET['categorie']) && is_string($_GET['categorie']) ? substr(trim($_GET['categorie']), 0, 40) : '';
+$carac_choisie = (int) ($_GET['carac'] ?? 0);
+if ($categorie_choisie !== '') {
+    $conditions[] = "a.categorie = ?";
+    $types .= 's';
+    $valeurs[] = $categorie_choisie;
+}
+if ($carac_choisie > 0) {
+    $conditions[] = "a.id IN (SELECT animal_id FROM animal_caracteristique WHERE caracteristique_id = ?)";
+    $types .= 'i';
+    $valeurs[] = $carac_choisie;
+}
+
 $sql = "SELECT a.id, a.nom, a.description,
                GROUP_CONCAT(m.nom ORDER BY m.nom SEPARATOR '||') AS milieux
         FROM animaux a
@@ -64,6 +78,22 @@ while ($ligne = mysqli_fetch_assoc($resultat)) {
 mysqli_stmt_close($stmt);
 
 $favoris = isset($_SESSION["id"]) ? ids_favoris($db, (int) $_SESSION["id"]) : [];
+// Listes proposées dans les filtres de l'accueil
+$liste_categories = [];
+$res = mysqli_query($db, "SELECT DISTINCT categorie FROM animaux WHERE categorie IS NOT NULL ORDER BY categorie");
+if ($res) {
+    while ($ligne = mysqli_fetch_assoc($res)) {
+        $liste_categories[] = $ligne['categorie'];
+    }
+}
+$liste_caracs = [];
+$res = mysqli_query($db, "SELECT id, nom FROM caracteristiques ORDER BY nom");
+if ($res) {
+    while ($ligne = mysqli_fetch_assoc($res)) {
+        $liste_caracs[] = $ligne;
+    }
+}
+
 $titre = 'Faune de Guyane';
 $pleine_largeur = true;
 require 'entete.php';

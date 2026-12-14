@@ -43,3 +43,28 @@ Sans serveur web : `php -S localhost:8000` dans le dossier du projet.
 ## Sécurité
 
 Requêtes préparées (pas d'injection SQL), mots de passe hachés (`password_hash`), échappement des sorties (`htmlspecialchars`).
+
+## Carnet d'observations, classement du quiz et catégories
+
+Après avoir mis à jour la base avec `install.php`, on peut importer des données d'exemple (facultatif) :
+
+```
+mysql --default-character-set=utf8mb4 -u faune -pfaune_mdp faune < donnees_categories.sql
+mysql --default-character-set=utf8mb4 -u faune -pfaune_mdp faune < donnees_observations.sql
+```
+
+`donnees_observations.sql` ajoute des observations d'exemple (leur commentaire commence par « Exemple : »). Elles se suppriment depuis Administration > Observations.
+
+## Pages des milieux
+
+Chaque milieu (forêt, mangrove, rivière, savane, littoral) a sa page `milieu.php?id=...` avec une présentation et la liste de ses animaux. Après `php install.php`, on peut charger les textes d'exemple :
+
+```
+mysql --default-character-set=utf8mb4 -u faune -p faune < donnees_milieux.sql
+```
+
+L'administrateur modifie ces textes dans `admin/milieux_textes.php`.
+
+## Carte interactive
+
+`carte.php` affiche une carte schématique de la Guyane (SVG dessiné à la main, un peu de JavaScript sans bibliothèque). Deux modes : les milieux (survol ou clic sur une zone pour lire sa présentation et voir ses animaux) et les communes (observations validées du carnet). Chaque fiche animal a aussi une mini-carte « Où vit-il ? ». Sans JavaScript, les zones restent des liens vers les pages des milieux.
