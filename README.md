@@ -5,22 +5,48 @@ Projet de Développement Web (L2 Informatique, Université de Guyane). PHP proc�
 
 ## Installation
 
-1. Cloner le dépôt dans le dossier web (`www` d'UwAmp, par exemple).
-2. Créer la base et l'utilisateur MySQL (en `root`) :
-   ```sql
-   CREATE DATABASE faune CHARACTER SET utf8mb4;
-   CREATE USER 'faune'@'localhost' IDENTIFIED BY 'faune_mdp';
-   GRANT ALL PRIVILEGES ON faune.* TO 'faune'@'localhost';
-   ```
-   Si besoin, adapter les identifiants dans `config.php`.
-3. Créer les tables : ouvrir `install.php` dans le navigateur, ou lancer `php install.php`.
+1. Cloner le dépôt dans le dossier web (`www` d'UwAmp, par exemple) et démarrer MySQL.
+2. Ouvrir `install.php` dans le navigateur, ou lancer `php install.php` dans le dossier du projet.
+   Le script se connecte en `root`, crée la base `faune`, l'utilisateur MySQL `faune`
+   (droits sur cette base uniquement), puis les tables. Il peut être relancé sans danger.
    Le compte `admin` est créé avec un mot de passe aléatoire, affiché **une seule fois**.
-4. Mail automatique (SMTP) : copier `config_mail.example.php` vers `config_mail.php`
+3. Mail automatique (SMTP) : copier `config_mail.example.php` vers `config_mail.php`
    et y mettre les identifiants SMTP (par exemple ceux d'un compte Mailtrap Sandbox).
    Ce fichier n'est pas versionné.
-5. Ouvrir `index.php`.
+4. Ouvrir `index.php`.
 
 Sans serveur web : `php -S localhost:8000` dans le dossier du projet.
+
+Si le site n'est pas encore installé (ou si MySQL est arrêté), chaque page affiche une page d'aide
+qui explique quoi faire, avec un lien vers `install.php`.
+
+### Identifiants MySQL par défaut
+
+| Rôle | Utilisateur | Mot de passe | Utilisé par |
+|---|---|---|---|
+| Compte du site | `faune` | `faune_mdp` | toutes les pages (`db.php`) |
+| Administrateur MySQL | `root` | vide, puis `root` (essayés dans cet ordre) | `install.php` pour créer la base et l'utilisateur ; `db.php` seulement pour diagnostiquer une erreur |
+
+Le site lui-même ne tourne **jamais** avec `root`.
+
+Pour les changer, modifier `config.php` puis relancer `install.php` :
+
+- `DB_USER`, `DB_PASS`, `DB_NAME` : compte et base du site ;
+- `DB_ROOT_USER`, `DB_ROOT_PASSWORDS` : compte administrateur MySQL et liste des mots de passe à essayer
+  (par exemple `['mon_mdp_root']`).
+
+`install.php` ne modifie jamais un utilisateur qui existe déjà. Si `faune` existe avec un autre mot de passe,
+il le signale : mettre ce mot de passe dans `config.php`, ou le changer en `root` :
+
+```sql
+ALTER USER 'faune'@'localhost' IDENTIFIED BY 'nouveau_mdp';
+```
+
+Sans accès `root` (serveur partagé, par exemple), créer la base et l'utilisateur avec l'administrateur du serveur,
+renseigner `config.php`, puis lancer `install.php` : il continue avec le compte du site.
+
+En production : changer `faune_mdp`, ne pas laisser de compte `root` sans mot de passe, et supprimer
+ou protéger `install.php` après l'installation.
 
 ## Fonctionnalités
 
@@ -37,7 +63,7 @@ Sans serveur web : `php -S localhost:8000` dans le dossier du projet.
 - `index.php` : page d'accueil. `vues/accueil.php` : son affichage.
 - `inscription.php`, `connexion.php`, `deconnexion.php`, `supprimer_compte.php`, `preferences.php`
 - `admin/` : espace d'administration.
-- `entete.php`, `pied.php`, `outils.php`, `db.php`, `config.php`, `envoyer_mail.php`, `install.php`
+- `entete.php`, `pied.php`, `outils.php`, `db.php`, `config.php`, `connexion_mysql.php`, `envoyer_mail.php`, `install.php`
 - `assets/css/` : Bootstrap et `style.css`.
 
 ## Sécurité

@@ -1,25 +1,62 @@
 <?php
-// Installation : crée la base (si possible), les tables, les milieux et le compte admin.
+// Installation : crée la base, l'utilisateur MySQL du site, les tables, les milieux et le compte admin.
 // Peut être relancé sans danger : rien n'est écrasé, les colonnes manquantes sont ajoutées.
 header('Content-Type: text/plain; charset=utf-8');
-require_once 'config.php';
-mysqli_report(MYSQLI_REPORT_OFF);
+require_once __DIR__ . '/connexion_mysql.php';
 
-$db = mysqli_connect(DB_HOST, DB_USER, DB_PASS);
+// Le nom de la base et de l'utilisateur viennent de config.php : on vérifie qu'ils sont simples
+if (!preg_match('/^[A-Za-z0-9_]+$/', DB_NAME) || !preg_match('/^[A-Za-z0-9_]+$/', DB_USER)) {
+    exit("Nom de base ou d'utilisateur invalide dans config.php (lettres, chiffres et _ seulement).\n");
+}
+
+// 1. Avec le compte root (mot de passe vide, puis "root") : base + utilisateur du site
+$root = connexion_root($code_root);
+if (!$root && mysql_injoignable($code_root)) {
+    echo "MySQL ne répond pas : vérifie qu'il est démarré (dans UwAmp : voyant MySQL au vert)\n";
+    echo "et que DB_HOST est correct dans config.php (« localhost » par défaut).\n";
+    exit(1);
+}
+if ($root) {
+    echo "Connexion avec le compte " . DB_ROOT_USER . " : OK\n";
+    $base = "`" . DB_NAME . "`";
+    $mdp = mysqli_real_escape_string($root, DB_PASS);
+    if (!mysqli_query($root, "CREATE DATABASE IF NOT EXISTS $base CHARACTER SET utf8mb4")) {
+        exit("Création de la base impossible : " . mysqli_error($root) . "\n");
+    }
+    // 'localhost' et '127.0.0.1' : selon le système, PHP arrive par l'un ou par l'autre
+    foreach (['localhost', '127.0.0.1'] as $hote) {
+        $compte = "'" . DB_USER . "'@'$hote'";
+        if (!mysqli_query($root, "CREATE USER IF NOT EXISTS $compte IDENTIFIED BY '$mdp'")
+            || !mysqli_query($root, "GRANT ALL PRIVILEGES ON $base.* TO $compte")) {
+            exit("Création de l'utilisateur " . DB_USER . " impossible : " . mysqli_error($root) . "\n");
+        }
+    }
+    echo "Base « " . DB_NAME . " » et utilisateur « " . DB_USER . " » (créés s'ils n'existaient pas) : OK\n";
+    mysqli_close($root);
+} else {
+    echo "Compte " . DB_ROOT_USER . " inutilisable (mots de passe essayés : ceux de DB_ROOT_PASSWORDS dans config.php).\n";
+    echo "On continue avec le compte " . DB_USER . ", qui doit déjà exister.\n";
+}
+
+// 2. La suite se fait avec le compte du site : cela vérifie aussi qu'il fonctionne
+[$db, $code_erreur, $message_erreur] = essayer_connexion(DB_USER, DB_PASS);
 if (!$db) {
-    exit("Connexion impossible : " . mysqli_connect_error() . "\n");
+    echo "Connexion avec le compte " . DB_USER . " impossible : $message_erreur\n";
+    if ($root && $code_erreur === 1045) {
+        echo "L'utilisateur " . DB_USER . " existait déjà avec un autre mot de passe : il n'a pas été modifié.\n";
+        echo "Soit tu mets son mot de passe dans config.php (DB_PASS), soit tu le changes en root :\n";
+        echo "  ALTER USER '" . DB_USER . "'@'localhost' IDENTIFIED BY '...';\n";
+    } elseif (!$root) {
+        echo "Mets dans config.php un mot de passe root valide (DB_ROOT_PASSWORDS) ou les identifiants d'un compte existant (voir README).\n";
+    }
+    exit(1);
 }
-mysqli_set_charset($db, 'utf8mb4');
-
-// Le nom de la base vient de config.php : on vérifie qu'il est simple avant de l'utiliser
-if (!preg_match('/^[A-Za-z0-9_]+$/', DB_NAME)) {
-    exit("Nom de base invalide dans config.php.\n");
-}
-
-// Création de la base (peut échouer si l'utilisateur n'en a pas le droit : on teste ensuite)
+// Sans root, l'utilisateur doit pouvoir créer la base lui-même, ou elle doit déjà exister
 mysqli_query($db, "CREATE DATABASE IF NOT EXISTS `" . DB_NAME . "` CHARACTER SET utf8mb4");
 if (!mysqli_select_db($db, DB_NAME)) {
-    exit("La base '" . DB_NAME . "' n'existe pas et n'a pas pu être créée. Crée-la avec un compte administrateur (voir README).\n");
+    echo "La base « " . DB_NAME . " » n'existe pas et l'utilisateur " . DB_USER . " ne peut pas la créer.\n";
+    echo "Crée-la avec un compte administrateur MySQL (voir README).\n";
+    exit(1);
 }
 
 $requetes = [
