@@ -117,8 +117,13 @@ require 'entete.php';
 
 <?php if (count($animaux) === 0) { ?>
     <div class="vide">
-        <p class="h5 mb-2">Aucun animal à comparer pour le moment.</p>
-        <p class="mb-0">Choisis un animal dans la liste ci-dessus, ou utilise le bouton « Comparer » sur la fiche d'un animal.</p>
+        <?php if (count($autres) === 0) { ?>
+            <p class="h5 mb-2">Aucun animal pour le moment.</p>
+            <?php require 'vues/vide_admin.php'; ?>
+        <?php } else { ?>
+            <p class="h5 mb-2">Aucun animal à comparer pour le moment.</p>
+            <p class="mb-0">Choisis un animal dans la liste ci-dessus, ou utilise le bouton « Comparer » sur la fiche d'un animal.</p>
+        <?php } ?>
     </div>
 <?php } else { ?>
     <?php if (count($animaux) === 1) { ?>

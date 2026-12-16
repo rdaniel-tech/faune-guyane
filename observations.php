@@ -202,7 +202,13 @@ require 'entete.php';
         </section>
 
         <aside id="formulaire" class="obs-cote">
-            <?php if (!$connecte) { ?>
+            <?php if (count($animaux) === 0) { ?>
+                <div class="obs-formulaire">
+                    <h2 class="h5">Partager une observation</h2>
+                    <p class="mb-0">Aucun animal pour le moment : impossible d'ajouter une observation.</p>
+                    <?php require 'vues/vide_admin.php'; ?>
+                </div>
+            <?php } elseif (!$connecte) { ?>
                 <div class="obs-formulaire">
                     <h2 class="h5">Partager une observation</h2>
                     <p>Connecte-toi pour ajouter une observation au carnet.</p>

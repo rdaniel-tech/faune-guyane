@@ -67,12 +67,19 @@ foreach ($milieux as $m) {
     <?php if ($filtre === 0 && $q === '') { require "vues/recents.php"; } ?>
     <?php if (count($animaux) === 0) { ?>
         <div class="vide">
-            <?php if ($q !== '') { ?>
-                <p class="h5 mb-2">Aucun animal ne correspond à « <?= htmlspecialchars($q) ?> ».</p>
+            <?php if ($total === 0) { ?>
+                <p class="h5 mb-2">Aucun animal pour le moment.</p>
+                <?php require 'vues/vide_admin.php'; ?>
             <?php } else { ?>
-                <p class="h5 mb-2">Aucun animal dans ce milieu pour le moment.</p>
+                <?php if ($q !== '') { ?>
+                    <p class="h5 mb-2">Aucun animal ne correspond à « <?= htmlspecialchars($q) ?> ».</p>
+                <?php } elseif ($filtre > 0) { ?>
+                    <p class="h5 mb-2">Aucun animal dans ce milieu pour le moment.</p>
+                <?php } else { ?>
+                    <p class="h5 mb-2">Aucun animal ne correspond à ces filtres.</p>
+                <?php } ?>
+                <a href="index.php">Voir tous les animaux</a>
             <?php } ?>
-            <a href="index.php">Voir tous les animaux</a>
         </div>
     <?php } else { ?>
         <div class="fiches">

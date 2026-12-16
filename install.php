@@ -90,7 +90,7 @@ $requetes = [
         FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE,
         FOREIGN KEY (animal_id) REFERENCES animaux(id) ON DELETE CASCADE
     ) ENGINE=InnoDB",
-    "INSERT IGNORE INTO milieux (nom) VALUES ('Forêt'), ('Mangrove'), ('Rivière'), ('Savane')",
+    "INSERT IGNORE INTO milieux (nom) VALUES ('Forêt'), ('Mangrove'), ('Rivière'), ('Savane'), ('Littoral')",
 ];
 
 foreach ($requetes as $sql) {
@@ -116,15 +116,15 @@ foreach ($colonnes as $nom_colonne => $definition) {
     }
 }
 
-// Compte administrateur : créé une seule fois, avec un mot de passe aléatoire affiché une fois
-$mdp_admin = bin2hex(random_bytes(6));
+// Compte administrateur de démonstration : créé une seule fois (un compte admin existant n'est jamais modifié).
+// Mot de passe fictif, documenté dans le README : à changer avant toute mise en ligne.
+$mdp_admin = 'Demo-Faune-2026';
 $hash = password_hash($mdp_admin, PASSWORD_DEFAULT);
 $stmt = mysqli_prepare($db, "INSERT IGNORE INTO utilisateurs (pseudo, email, mot_de_passe, est_admin) VALUES ('admin', 'admin@example.com', ?, 1)");
 mysqli_stmt_bind_param($stmt, "s", $hash);
 mysqli_stmt_execute($stmt);
 if (mysqli_stmt_affected_rows($stmt) > 0) {
-    echo "Compte admin créé. Identifiant : admin / mot de passe : $mdp_admin\n";
-    echo "Note-le maintenant : il ne sera plus affiché.\n";
+    echo "Compte admin de démonstration créé. Identifiant : admin / mot de passe : $mdp_admin (à changer, voir README)\n";
 } else {
     echo "Le compte admin existe déjà.\n";
 }
@@ -183,5 +183,35 @@ foreach (['description' => 'TEXT NULL', 'fait_cle' => 'VARCHAR(255) NULL'] as $c
         mysqli_query($db, "ALTER TABLE milieux ADD " . $colonne_milieu . " " . $definition_milieu);
     }
 }
+// Textes de présentation : ils ne remplacent jamais un texte déjà rédigé (seuls les champs vides sont remplis)
+$textes_milieux = [
+    'Forêt' => [
+        "La forêt amazonienne recouvre environ 96 % de la Guyane, soit plus de 8 millions d'hectares. C'est un milieu en étages : la canopée, haute et touffue, où vivent singes, oiseaux et paresseux ; le sous-bois sombre et humide, que parcourent tapirs et félins ; et le sol couvert de feuilles, où s'activent insectes et fourmis.\n\nLes pluies y sont très abondantes, et les cours d'eau qui la traversent servent de routes aux animaux comme aux habitants. Une grande partie de la forêt reste difficile d'accès, ce qui explique qu'elle conserve encore beaucoup de mystères.",
+        "La forêt couvre environ 96 % du territoire guyanais.",
+    ],
+    'Mangrove' => [
+        "La mangrove est une forêt qui pousse les pieds dans l'eau salée, le long de la côte, là où la marée monte et descend. En Guyane, elle ne compte que quelques espèces d'arbres, dont les palétuviers Avicennia au bord de la mer.\n\nLeurs racines retiennent la vase et abritent crabes, poissons et crevettes, ce qui attire des oiseaux comme l'ibis rouge. La mangrove n'est pas figée : la vase apportée par l'Amazone se déplace le long de la côte en bancs. La mangrove s'installe sur les nouveaux bancs, puis recule quand ils s'érodent.",
+        "La côte guyanaise fait partie de la plus longue côte vaseuse du monde, entre l'Amazone et l'Orénoque (environ 1 200 km).",
+    ],
+    'Rivière' => [
+        "Les cours d'eau de Guyane coulent du sud vers le nord jusqu'à l'océan Atlantique. Le Maroni, à l'ouest, mesure environ 520 km et sert de frontière avec le Suriname ; l'Oyapock marque la frontière avec le Brésil, à l'est.\n\nLes fleuves sont entrecoupés de rapides, appelés sauts, et bordés de forêt. Ils sont indispensables aux caïmans, aux loutres, aux poissons et aux oiseaux pêcheurs, et ils donnent accès à l'intérieur du pays.",
+        "Le Maroni mesure environ 520 km et sépare la Guyane du Suriname.",
+    ],
+    'Savane' => [
+        "Les savanes sont des plaines d'herbes de la plaine côtière, surtout entre Cayenne et Organabo. Elles sont parsemées d'îlots de forêt et de palmiers bâches le long des criques, et passent de zones sèches à des zones inondées selon la saison.\n\nCe milieu ouvert accueille des rapaces, des oiseaux de marais et de nombreux insectes. Il est fragile : il se trouve sur la zone la plus peuplée de Guyane.",
+        "Les savanes littorales forment une bande d'environ 150 km de long et couvrent environ 75 000 hectares.",
+    ],
+    'Littoral' => [
+        "Le littoral est la bande de terre au contact de l'océan Atlantique : plages de sable, vasières et estuaires. C'est aussi là que vit la majorité des habitants de la Guyane.\n\nDes tortues marines, dont la tortue luth, viennent y pondre. À marée basse, les vasières nourrissent de nombreux oiseaux de rivage. La côte change sans cesse, car les bancs de vase venus de l'Amazone la remodèlent.",
+        "La côte guyanaise est remodelée en permanence par les bancs de vase de l'Amazone.",
+    ],
+];
+$stmt = mysqli_prepare($db, "UPDATE milieux SET description = ?, fait_cle = ? WHERE nom = ? AND description IS NULL");
+foreach ($textes_milieux as $nom_milieu => [$texte_milieu, $fait_milieu]) {
+    mysqli_stmt_bind_param($stmt, "sss", $texte_milieu, $fait_milieu, $nom_milieu);
+    mysqli_stmt_execute($stmt);
+}
+mysqli_stmt_close($stmt);
 echo "Présentation des milieux : OK\n";
+echo "Aucun animal n'est installé : ajoute-les depuis Administration > Animaux.\n";
 echo "Installation terminée.\n";

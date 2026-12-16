@@ -19,6 +19,7 @@ $res = mysqli_query($db, "SELECT a.id, a.nom, GROUP_CONCAT(m.nom ORDER BY m.nom 
         LEFT JOIN animal_milieu am ON am.animal_id = a.id
         LEFT JOIN milieux m ON m.id = am.milieu_id
         GROUP BY a.id ORDER BY a.nom");
+$nb_animaux = mysqli_num_rows($res);
 
 $base = '../';
 $titre = 'Animaux';
@@ -29,6 +30,12 @@ require 'menu.php';
     <h1 class="mb-0">Animaux</h1>
     <a class="btn btn-primary" href="animal_form.php">Ajouter un animal</a>
 </div>
+<?php if ($nb_animaux === 0) { ?>
+<div class="vide">
+    <p class="h5 mb-2">Aucun animal pour le moment.</p>
+    <?php require '../vues/vide_admin.php'; ?>
+</div>
+<?php } else { ?>
 <div class="table-responsive">
 <table class="table align-middle">
     <thead><tr><th>Nom</th><th>Milieux</th><th class="text-end">Actions</th></tr></thead>
@@ -48,4 +55,5 @@ require 'menu.php';
     </tbody>
 </table>
 </div>
+<?php } ?>
 <?php require '../pied.php'; ?>

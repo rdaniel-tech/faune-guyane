@@ -71,6 +71,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $i < $nb) {
 $dernier = $_SESSION['quiz']['dernier'];
 $_SESSION['quiz']['dernier'] = null;
 $score = $_SESSION['quiz']['score'];
+if ($nb === 0) {
+    // Pas d'animal : on ne garde pas cette partie vide, pour retirer au sort à la prochaine visite
+    unset($_SESSION['quiz']);
+}
 
 // Fin de partie : on enregistre le score une seule fois (si le joueur est connecté)
 $stats_quiz = null;
@@ -148,8 +152,9 @@ require 'entete.php';
 
 <?php if ($nb === 0) { ?>
     <div class="vide">
-        <p class="h5 mb-2">Il n'y a pas encore assez d'animaux pour jouer.</p>
+        <p class="h5 mb-2">Aucun animal pour le moment : il faut des animaux rattachés à un milieu pour jouer.</p>
         <a href="index.php">Retour à l'accueil</a>
+        <?php require 'vues/vide_admin.php'; ?>
     </div>
 <?php } elseif ($i >= $nb) { ?>
     <div class="detail" style="--c: #1F6F4A">

@@ -9,7 +9,7 @@ Projet de Développement Web (L2 Informatique, Université de Guyane). PHP proc�
 2. Ouvrir `install.php` dans le navigateur, ou lancer `php install.php` dans le dossier du projet.
    Le script se connecte en `root`, crée la base `faune`, l'utilisateur MySQL `faune`
    (droits sur cette base uniquement), puis les tables. Il peut être relancé sans danger.
-   Le compte `admin` est créé avec un mot de passe aléatoire, affiché **une seule fois**.
+   Le site s'installe **vide** : aucun animal, aucune observation (voir « Contenu installé » ci-dessous).
 3. Mail automatique (SMTP) : copier `config_mail.example.php` vers `config_mail.php`
    et y mettre les identifiants SMTP (par exemple ceux d'un compte Mailtrap Sandbox).
    Ce fichier n'est pas versionné.
@@ -48,6 +48,30 @@ renseigner `config.php`, puis lancer `install.php` : il continue avec le compte 
 En production : changer `faune_mdp`, ne pas laisser de compte `root` sans mot de passe, et supprimer
 ou protéger `install.php` après l'installation.
 
+### Contenu installé
+
+`install.php` crée seulement :
+
+- les tables ;
+- les 5 milieux (Forêt, Mangrove, Rivière, Savane, Littoral) avec leur texte de présentation ;
+- les 4 caractéristiques (Nocturne, Aquatique, Arboricole, Venimeux ou toxique) ;
+- un compte administrateur de démonstration.
+
+Aucun animal, aucune observation, aucun favori. Les animaux s'ajoutent depuis **Administration > Animaux**
+(chaque page vide propose un lien « Ajouter un animal » à l'administrateur). Les 22 communes de la carte
+et du carnet d'observations sont une liste fixe dans `outils.php`, pas une table.
+
+### Compte administrateur de démonstration
+
+| Pseudo | Mot de passe |
+|---|---|
+| `admin` | `Demo-Faune-2026` |
+
+Ce mot de passe est fictif et public (il est écrit ici) : **le changer avant toute mise en ligne**,
+par exemple en supprimant ce compte après avoir créé un autre administrateur.
+`install.php` ne modifie jamais un compte `admin` qui existe déjà : sur une base installée avant cette version,
+l'ancien mot de passe reste valable.
+
 ## Fonctionnalités
 
 - Gestion des données MySQL : ajout, modification, suppression (animaux et milieux).
@@ -72,22 +96,13 @@ Requêtes préparées (pas d'injection SQL), mots de passe hachés (`password_ha
 
 ## Carnet d'observations, classement du quiz et catégories
 
-Après avoir mis à jour la base avec `install.php`, on peut importer des données d'exemple (facultatif) :
-
-```
-mysql --default-character-set=utf8mb4 -u faune -pfaune_mdp faune < donnees_categories.sql
-mysql --default-character-set=utf8mb4 -u faune -pfaune_mdp faune < donnees_observations.sql
-```
-
-`donnees_observations.sql` ajoute des observations d'exemple (leur commentaire commence par « Exemple : »). Elles se suppriment depuis Administration > Observations.
+Les membres connectés partagent leurs observations (animal, commune, date) ; elles apparaissent sur la carte
+après validation dans Administration > Observations. Les scores du quiz alimentent le classement.
+La catégorie et les caractéristiques de chaque animal se choisissent dans son formulaire d'administration.
 
 ## Pages des milieux
 
-Chaque milieu (forêt, mangrove, rivière, savane, littoral) a sa page `milieu.php?id=...` avec une présentation et la liste de ses animaux. Après `php install.php`, on peut charger les textes d'exemple :
-
-```
-mysql --default-character-set=utf8mb4 -u faune -p faune < donnees_milieux.sql
-```
+Chaque milieu (forêt, mangrove, rivière, savane, littoral) a sa page `milieu.php?id=...` avec une présentation et la liste de ses animaux. Les textes sont installés par `install.php` (seulement s'ils sont vides : un texte déjà rédigé n'est jamais remplacé).
 
 L'administrateur modifie ces textes dans `admin/milieux_textes.php`.
 

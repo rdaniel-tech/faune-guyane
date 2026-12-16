@@ -1,8 +1,9 @@
 <?php
 // Bouton favori. Variables attendues : $id_coeur (identifiant de l'animal) et $favoris (ses favoris)
 $retour_coeur = basename($_SERVER['SCRIPT_NAME']);
-if ($_SERVER['QUERY_STRING'] !== '') {
-    $retour_coeur .= '?' . str_replace('+', '%20', $_SERVER['QUERY_STRING']);
+$requete_coeur = $_SERVER['QUERY_STRING'] ?? '';  // absent avec « php -S » quand l'adresse n'a pas de « ? »
+if ($requete_coeur !== '') {
+    $retour_coeur .= '?' . str_replace('+', '%20', $requete_coeur);
 }
 $est_favori = in_array($id_coeur, $favoris, true);
 ?>

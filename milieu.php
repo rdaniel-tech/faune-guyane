@@ -100,6 +100,7 @@ require 'entete.php';
     <h2>Les animaux de ce milieu</h2>
     <?php if (count($animaux) === 0) { ?>
         <p class="text-secondary">Aucun animal n'est encore associé à ce milieu.</p>
+        <?php require 'vues/vide_admin.php'; ?>
     <?php } else { ?>
         <div class="voisins-liste">
             <?php foreach ($animaux as $a) { ?>
